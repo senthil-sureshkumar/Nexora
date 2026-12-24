@@ -3,7 +3,7 @@
 E-commerce store with a Java (Spring Boot) backend and a Next.js frontend.
 
 ## Requirements
-Java 21, Maven 3.9+, Node.js 20+.
+Java 27, Maven 3.9+, Node.js 20+. Maven uses `JAVA_HOME`, so point it at a Java 27 JDK.
 
 ## Run
 Backend, on http://localhost:8080:
