@@ -27,12 +27,12 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto grid max-w-3xl overflow-hidden rounded-[2rem] border border-line bg-white md:grid-cols-2">
+    <div className="mx-auto grid max-w-3xl overflow-hidden rounded-md border border-line bg-white md:grid-cols-2">
       <aside className="hidden flex-col justify-between gap-6 bg-ink p-8 text-white md:flex">
         <p className="font-display text-3xl font-extrabold leading-tight">Your cart, orders and delivery updates in one place.</p>
         <div className="grid grid-cols-2 gap-3">
-          <div className="overflow-hidden rounded-2xl"><ProductArt name="watch" category="Electronics" /></div>
-          <div className="overflow-hidden rounded-2xl"><ProductArt name="shoe" category="Footwear" /></div>
+          <div className="overflow-hidden rounded-md"><ProductArt name="watch" category="Electronics" /></div>
+          <div className="overflow-hidden rounded-md"><ProductArt name="shoe" category="Footwear" /></div>
         </div>
       </aside>
       <form onSubmit={submit} className="space-y-4 p-8">

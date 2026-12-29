@@ -1,103 +1,117 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { api, money, Product, ProductPage } from "@/lib/api";
-import { ProductArt } from "@/components/product-art";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { api, ProductPage } from "@/lib/api";
+import { Banners } from "@/components/banners";
+import { Shelf } from "@/components/shelf";
 import { CardSkeletons, ProductCard } from "@/components/product-card";
 
-const tileArt: Record<string, string> = { Electronics: "headphone", Clothing: "shirt", Footwear: "shoe", Home: "lamp" };
-const heroNames = ["smart-watch", "running-shoes", "wireless-headphones"];
+const sorts = [["name", "Name"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"], ["newest", "Newest first"]];
 
 export default function Home() {
-  const [q, setQ] = useState("");
-  const [category, setCategory] = useState("");
-  const [sort, setSort] = useState("name");
-  const [page, setPage] = useState(0);
+  return <Suspense><Shop /></Suspense>;
+}
+
+/** The address holds the search, category, sort and page, so links and the back button work. */
+function Shop() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const q = params.get("q") ?? "";
+  const category = params.get("category") ?? "";
+  const sort = params.get("sort") ?? "name";
+  const page = Math.max(Number(params.get("page")) || 0, 0);
+  const listing = Boolean(q || category || params.has("sort") || page > 0);
   const [categories, setCategories] = useState<string[]>([]);
-  const [hero, setHero] = useState<Product[]>([]);
   const [data, setData] = useState<ProductPage | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    api<string[]>("/categories").then(setCategories).catch(() => {});
-    // Featured products are optional: any that were renamed or hidden are simply left out.
-    Promise.allSettled(heroNames.map((s) => api<Product>(`/products/${s}`)))
-      .then((r) => setHero(r.flatMap((x) => (x.status === "fulfilled" ? [x.value] : []))));
-  }, []);
+  useEffect(() => { api<string[]>("/categories").then(setCategories).catch(() => {}); }, []);
 
   useEffect(() => {
     let stale = false;
-    const params = new URLSearchParams({ q, category, sort, page: String(page) });
-    api<ProductPage>(`/products?${params}`)
+    setData(null);
+    const query = new URLSearchParams({ q, category, sort, page: String(page) });
+    api<ProductPage>(`/products?${query}`)
       .then((d) => { if (!stale) { setData(d); setError(""); } })
       .catch((e) => { if (!stale) setError(e.message); });
     return () => { stale = true; };
   }, [q, category, sort, page]);
 
-  return (
+  function show(change: Record<string, string>) {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    for (const [name, value] of Object.entries(change)) value ? next.set(name, value) : next.delete(name);
+    router.push(`/?${next}`, { scroll: false });
+  }
+
+  const title = q ? `Results for “${q}”` : category || "All products";
+  const grid = (
     <>
-      <section className="grid items-center gap-8 overflow-hidden rounded-[2rem] bg-ink px-6 py-10 text-white sm:px-10 lg:grid-cols-[1.1fr_1fr]">
-        <div>
-          <h1 className="text-balance text-4xl font-extrabold leading-[1.08] sm:text-5xl">Good things for your desk, wardrobe and home</h1>
-          <p className="mt-4 max-w-md text-white/75">Pay on delivery, and follow every order from placed to delivered.</p>
-          <a href="#products" className="mt-7 inline-flex min-h-12 items-center rounded-full bg-sun px-7 font-bold text-ink hover:brightness-110">Start shopping</a>
-        </div>
-        {hero.length > 0 && (
-          <ul className="grid grid-cols-3 items-center gap-3">
-            {hero.map((p, i) => (
-              <li key={p.id} className={i === 1 ? "-translate-y-3 sm:-translate-y-5" : "translate-y-3 sm:translate-y-5"}>
-                <Link href={`/products/${p.slug}`} className="block overflow-hidden rounded-3xl bg-white text-ink transition-transform hover:-translate-y-1">
-                  <ProductArt name={p.name} category={p.category} />
-                  <span className="block px-2 py-2 text-center text-sm font-bold">{money(p.price)}<span className="sr-only"> {p.name}</span></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" role="group" aria-label="Categories">
-        {categories.map((c) => (
-          <button key={c} aria-pressed={category === c} onClick={() => { setCategory(category === c ? "" : c); setPage(0); }}
-            className="flex min-w-0 items-center gap-2 rounded-2xl border-2 border-transparent bg-white p-2 text-left font-display text-sm sm:gap-3 sm:text-base font-bold transition-colors hover:border-line aria-pressed:border-brand">
-            <span className="w-11 shrink-0 overflow-hidden rounded-xl sm:w-16"><ProductArt name={tileArt[c] ?? c} category={c} /></span>
-            {c}
-          </button>
-        ))}
-      </div>
-
-      <div id="products" className="mb-5 mt-12 flex scroll-mt-24 flex-wrap items-end gap-3">
-        <div className="mr-auto">
-          <h2 className="text-3xl font-extrabold">{category || "All products"}</h2>
-          {data && <p className="text-sm text-muted">{data.total} {data.total === 1 ? "product" : "products"}</p>}
-        </div>
-        <input type="search" aria-label="Search products" placeholder="Search products" className="input !w-full !rounded-full sm:!w-64"
-          value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
-        <select aria-label="Sort by" className="input !w-full !rounded-full sm:!w-52" value={sort} onChange={(e) => { setSort(e.target.value); setPage(0); }}>
-          <option value="name">Name, A to Z</option>
-          <option value="price_asc">Price, low to high</option>
-          <option value="price_desc">Price, high to low</option>
-          <option value="newest">Newest first</option>
-        </select>
-      </div>
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {error && <p role="alert" className="p-4 text-danger">{error}</p>}
       {data?.total === 0 && (
-        <div className="panel text-center">
+        <div className="p-10 text-center">
           <p className="font-bold">No products match your search.</p>
-          <button className="link mt-1" onClick={() => { setQ(""); setCategory(""); }}>Show all products</button>
+          <button className="link mt-1" onClick={() => router.push("/")}>Show all products</button>
         </div>
       )}
-      <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+      <ul className={`grid grid-cols-2 md:grid-cols-3 ${listing ? "xl:grid-cols-4" : "lg:grid-cols-4 xl:grid-cols-5"}`}>
         {!data && !error && <CardSkeletons />}
         {data?.items.map((p) => <ProductCard key={p.id} product={p} />)}
       </ul>
       {data && data.totalPages > 1 && (
-        <div className="mt-10 flex items-center justify-center gap-3 text-sm">
-          <button className="btn-light" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+        <div className="flex items-center justify-center gap-3 border-t border-line p-4 text-sm">
+          <button className="btn-light" disabled={page === 0} onClick={() => show({ page: String(page - 1) })}>Previous</button>
           Page {page + 1} of {data.totalPages}
-          <button className="btn-light" disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Next</button>
+          <button className="btn-light" disabled={page + 1 >= data.totalPages} onClick={() => show({ page: String(page + 1) })}>Next</button>
         </div>
       )}
     </>
+  );
+
+  if (!listing) return (
+    <div className="space-y-3">
+      <h1 className="sr-only">Nexora store</h1>
+      <Banners />
+      <Shelf title="Newest arrivals" query={{ sort: "newest", size: "10" }} href="/?sort=newest" />
+      <Shelf title="Electronics" query={{ category: "Electronics", size: "10" }} href="/?category=Electronics" />
+      <Shelf title="Lowest prices" query={{ sort: "price_asc", size: "10" }} href="/?sort=price_asc" />
+      <section className="block-white">
+        <h2 className="border-b border-line px-4 py-3 text-xl font-extrabold">All products</h2>
+        {grid}
+      </section>
+    </div>
+  );
+
+  return (
+    <div className="grid items-start gap-3 md:grid-cols-[15rem_1fr]">
+      <aside className="block-white p-4 text-sm md:sticky md:top-28">
+        <h2 className="border-b border-line pb-3 text-lg font-extrabold">Filters</h2>
+        <fieldset className="mt-3">
+          <legend className="mb-1 font-bold">Category</legend>
+          <div className="flex flex-wrap gap-x-5 md:block">
+            {["", ...categories].map((c) => (
+              <label key={c} className="flex min-h-9 items-center gap-2">
+                <input type="radio" name="category" className="accent-brand" checked={category === c} onChange={() => show({ category: c })} />
+                {c || "All categories"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button className="link mt-2" onClick={() => router.push("/")}>Clear filters</button>
+      </aside>
+      <section className="block-white min-w-0">
+        <div className="border-b border-line px-4 pt-3">
+          <h1 className="text-xl font-extrabold">{title}</h1>
+          {data && <p className="text-sm text-muted">{data.total} {data.total === 1 ? "product" : "products"}</p>}
+          <div role="group" aria-label="Sort by" className="mt-2 flex gap-5 overflow-x-auto text-sm">
+            {sorts.map(([value, label]) => (
+              <button key={value} aria-pressed={sort === value} onClick={() => show({ sort: value })}
+                className="whitespace-nowrap border-b-2 border-transparent pb-2 aria-pressed:border-brand aria-pressed:font-bold aria-pressed:text-brand">{label}</button>
+            ))}
+          </div>
+        </div>
+        {grid}
+      </section>
+    </div>
   );
 }

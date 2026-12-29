@@ -40,7 +40,8 @@ export default function Cart() {
         </ul>
       </div>
       <aside className="panel space-y-3 md:sticky md:top-24">
-        <h2 className="text-xl font-bold">Summary</h2>
+        <h2 className="border-b border-line pb-3 text-lg font-bold">Price details</h2>
+        <p className="flex justify-between text-sm"><span>Price (items: {cart.reduce((n, l) => n + l.quantity, 0)})</span><span>{money(total)}</span></p>
         <p className="flex justify-between border-t border-line pt-3 text-lg font-bold"><span>Total</span><span>{money(total)}</span></p>
         <Link href="/checkout" className="btn w-full">Checkout</Link>
         <Link href="/" className="link block text-center text-sm">Keep shopping</Link>
