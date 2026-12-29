@@ -42,6 +42,8 @@ public class User {
 
     public void changeRole(Role role) { this.role = role; }
 
+    public void changePassword(String passwordHash) { this.passwordHash = passwordHash; }
+
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }

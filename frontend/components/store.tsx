@@ -25,11 +25,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ text: string; cartLink?: boolean } | null>(null);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 3500);
+    const timer = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -57,7 +57,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     can: (permission) => user?.permissions.includes(permission) ?? false,
     signIn: (token, next) => { localStorage.setItem("nexora.token", token); setUser(next); },
     signOut: () => { localStorage.removeItem("nexora.token"); setUser(null); },
-    notify: setToast,
+    notify: (text) => setToast({ text }),
     add: (p, amount = 1) => {
       setCart((lines) => {
         const found = lines.find((l) => l.id === p.id);
@@ -65,7 +65,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const line = { id: p.id, slug: p.slug, name: p.name, category: p.category, imageUrl: p.imageUrl, price: p.price, stock: p.stock, quantity };
         return found ? lines.map((l) => (l.id === p.id ? line : l)) : [...lines, line];
       });
-      setToast(`${p.name} added to your cart`);
+      setToast({ text: `${p.name} added to your cart`, cartLink: true });
     },
     setQuantity: (id, quantity) =>
       setCart((lines) =>
@@ -79,9 +79,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
         {toast && (
-          <p className="pointer-events-auto flex items-center gap-4 rounded-full bg-ink py-3 pl-5 pr-4 text-sm font-medium text-white shadow-lg">
-            {toast}
-            <Link href="/cart" className="font-bold text-sun" onClick={() => setToast("")}>View cart</Link>
+          <p className="pointer-events-auto flex items-center gap-4 rounded-full bg-ink px-5 py-3 text-sm font-medium text-white shadow-lg">
+            {toast.text}
+            {toast.cartLink && <Link href="/cart" className="font-bold text-sun" onClick={() => setToast(null)}>View cart</Link>}
           </p>
         )}
       </div>

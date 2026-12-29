@@ -22,6 +22,8 @@ public class AuthController {
                            @NotBlank @Email @Size(max = 200) String email,
                            @NotBlank @Size(min = 8, max = 72) String password) {}
     record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+    record PasswordRequest(@NotBlank String currentPassword,
+                           @NotBlank @Size(min = 8, max = 72) String newPassword) {}
     record AuthResponse(String token, UserView user) {}
 
     private final UserRepository users;
@@ -60,6 +62,19 @@ public class AuthController {
     UserView me(@AuthenticationPrincipal Jwt jwt) {
         return users.findById(Long.valueOf(jwt.getSubject())).map(UserView::of)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordRequest req) {
+        var user = users.findById(Long.valueOf(jwt.getSubject()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        // 400, not 401: the session is fine, only the typed password is wrong.
+        if (!passwords.matches(req.currentPassword(), user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your current password is wrong");
+        }
+        user.changePassword(passwords.encode(req.newPassword()));
+        users.save(user);
     }
 
     private static String normalize(String email) {

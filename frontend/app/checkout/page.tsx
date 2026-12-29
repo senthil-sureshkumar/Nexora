@@ -46,6 +46,7 @@ export default function Checkout() {
     }
     // The order exists from here on, so a failed or closed payment is retried from My orders, not placed twice.
     clear();
+    notify(`Order #${order.id} placed`);
     if (method === "ONLINE") {
       try {
         await payOnline(order, user!);

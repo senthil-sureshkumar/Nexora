@@ -58,6 +58,21 @@ class RolesAndPaymentTest {
     }
 
     @Test
+    void passwordChangeNeedsTheCurrentPassword() throws Exception {
+        String person = register("password@example.test");
+        String wrong = "{\"currentPassword\":\"not-my-password\",\"newPassword\":\"new-pass-456\"}";
+        String right = "{\"currentPassword\":\"test-pass-123\",\"newPassword\":\"new-pass-456\"}";
+
+        mvc.perform(json(put("/api/auth/password"), right)).andExpect(status().isUnauthorized());
+        mvc.perform(json(put("/api/auth/password"), wrong).header("Authorization", person)).andExpect(status().isBadRequest());
+        mvc.perform(json(put("/api/auth/password"), right).header("Authorization", person)).andExpect(status().isNoContent());
+
+        login("password@example.test", "new-pass-456");
+        mvc.perform(json(post("/api/auth/login"), "{\"email\":\"password@example.test\",\"password\":\"test-pass-123\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void staffHaveLimitedAccessAndRoleChangesApplyAtOnce() throws Exception {
         String admin = login("admin@nexora.local", "admin12345");
         String staff = login("staff@nexora.local", "staff12345");

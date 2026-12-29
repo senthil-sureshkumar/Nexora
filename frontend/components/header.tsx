@@ -24,6 +24,7 @@ export function Header() {
         <nav aria-label="Main" className={`${user ? "flex" : "hidden md:flex"} order-3 -mx-1 w-full gap-1 overflow-x-auto pt-2 md:order-none md:ml-6 md:w-auto md:pt-0`}>
           {item("/", "Shop")}
           {user && item("/orders", "My orders")}
+          {user && item("/account", "Account")}
           {can("ORDERS_MANAGE") && item("/dashboard", "Dashboard")}
         </nav>
         <div className="ml-auto flex items-center gap-2">
